@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Section Sync</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;800&family=Barlow:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* Scoreboard-operator console for the organizer; a full-bleed light for students. */
+:root{color-scheme:dark;--bg:#0b0d12;--panel:#151922;--ink:#f3f1ea;--mute:#9aa0ad;--line:#262c38;--acc:#ffc72c;--acc-ink:#1a1400;--ok:#3ddc84;--bad:#ff5a5a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+.wrap{max-width:1100px;margin:0 auto;padding:max(20px,env(safe-area-inset-top)) max(16px,4vw) 40px}
+h1{font:800 clamp(32px,6vw,48px)/1.05 "Barlow Condensed",sans-serif;margin:0}
+h2{font:800 22px/1.1 "Barlow Condensed",sans-serif;margin:0 0 10px}
+.sub{color:var(--mute);margin:6px 0 18px;max-width:60ch}
+button{font:600 16px Barlow,sans-serif;min-height:48px;padding:0 16px;border-radius:12px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+button.on,.primary{background:var(--acc);color:var(--acc-ink);border-color:var(--acc)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:start}
+@media(max-width:820px){.grid{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:16px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:end}.row>*{flex:1 1 120px}
+label{display:block;font-weight:600;font-size:14px;margin:10px 0 4px}
+input[type=color]{width:64px;height:44px;border:1px solid var(--line);border-radius:8px;background:none;padding:2px}
+.note{font-size:14px;color:var(--mute);margin:8px 0 0}
+.status{font-weight:600;min-height:24px;margin-top:8px}
+.nets{display:flex;gap:8px;flex-wrap:wrap;font-size:14px}
+.chip{padding:4px 10px;border-radius:99px;border:1px solid var(--line);color:var(--mute)}
+.chip.ok{color:var(--ok);border-color:var(--ok)}
+.qr{background:#fff;border-radius:12px;padding:10px;width:100%;max-width:280px;aspect-ratio:1;margin:0 auto}
+.qr svg{display:block;width:100%;height:100%}
+.link{font-size:13px;color:var(--mute);overflow-wrap:anywhere;margin:8px 0}
+#go{width:100%;min-height:96px;font:800 34px "Barlow Condensed",sans-serif}
+#go.live{background:var(--ok);border-color:var(--ok);color:#04170b}
+.big{font:800 40px/1 "Barlow Condensed",sans-serif;color:var(--acc);font-variant-numeric:tabular-nums}
+canvas{display:block;width:100%;height:auto;border-radius:8px;background:#05070b}
+[hidden]{display:none!important}
+/* student */
+#stage{position:fixed;inset:0;background:#000;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px}
+#sBig{font:800 min(22vw,140px)/1 "Barlow Condensed",sans-serif;text-shadow:0 0 20px #000}
+#sMsg{font:600 20px/1.35 Barlow,sans-serif;max-width:24ch;margin-top:12px;text-shadow:0 0 8px #000}
+#sFoot{position:absolute;left:0;right:0;bottom:max(14px,env(safe-area-inset-bottom));font-size:14px;opacity:.7;padding:0 14px}
+#join{min-height:120px;width:min(420px,90vw);font:800 34px/1.1 "Barlow Condensed",sans-serif;margin-top:20px}
+#relight{margin-top:18px;background:transparent;color:#fff;border:2px solid #fff}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--bad);margin-right:6px;vertical-align:middle}
+.dot.ok{background:var(--ok)}
+video{position:fixed;width:1px;height:1px;opacity:0;pointer-events:none}
+</style>
+</head>
+<body>
+
+<!-- ORGANIZER -->
+<div id="org" class="wrap" hidden>
+  <h1>Section Sync</h1>
+  <p class="sub">Students scan the QR code and tap Join. When the song starts, hit START: every phone's flashlight and screen flash on the beat.</p>
+  <div class="grid">
+    <div>
+      <div class="card">
+        <button id="go" class="primary">START</button>
+        <p class="note">Tap the instant you hear the first note.</p>
+        <div class="row" style="margin-top:10px"><button id="behind">Lights are behind</button><button id="ahead">Lights are ahead</button></div>
+        <div class="row" style="margin-top:10px"><button id="test">Test flash (4 s)</button><button id="stop">Stop</button></div>
+        <div class="status" id="orgStatus"></div>
+      </div>
+      <div class="card">
+        <canvas id="prev" width="400" height="240"></canvas>
+        <div class="row" style="margin-top:10px;align-items:center"><div><span class="big" id="phones">0</span> <span class="note">phones checked in (can show fewer than are really connected)</span></div><div class="big" id="clock" style="text-align:right">--:--</div></div>
+        <div class="nets" id="netsOrg" style="margin-top:10px"></div>
+      </div>
+    </div>
+    <div>
+      <div class="card" style="text-align:center">
+        <h2>Students scan this</h2>
+        <div class="qr" id="qr"></div>
+        <div class="link" id="link"></div>
+        <div class="row"><button id="copy">Copy link</button><button id="newShow">New show code</button></div>
+      </div>
+      <div class="card">
+        <h2>Look</h2>
+        <div class="row" id="looks"><button data-m="song">Song show: colours, waves, flashes</button><button data-m="flash">White flash on every beat</button></div>
+        <div class="row"><div><label for="ca">School colour 1</label><input id="ca" type="color" value="#ffc72c"></div><div><label for="cb">School colour 2</label><input id="cb" type="color" value="#7a0019"></div></div>
+        <p class="note">Flashlights blink on the beat in both looks: off in the quiet intro, every 4th beat as it builds, every beat once the song hits.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- STUDENT -->
+<div id="stage" hidden>
+  <div id="sBig"></div><div id="sMsg"></div>
+  <button id="join" class="primary" hidden>Tap to join the light show</button>
+  <button id="relight" hidden>Tap to turn the flashlight back on</button>
+  <div id="sFoot"></div>
+</div>
+<video id="v" playsinline muted autoplay></video>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const store={get(k,d){try{const v=localStorage.getItem("ssl."+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem("ssl."+k,JSON.stringify(v))}catch(e){}}};
+const R=12,C=20;
+
+// ---- the song: beats and loudness measured from the track ----
+const SONG={"dur":127.96,"bpm":152.0,"beats":[0.0,0.395,0.789,1.184,1.579,1.974,2.368,2.763,3.158,3.553,3.947,4.342,4.748,5.143,5.538,5.933,6.327,6.722,7.117,7.512,7.895,8.278,8.673,9.079,9.474,9.868,10.252,10.646,11.041,11.436,11.831,12.214,12.597,12.992,13.386,13.781,14.164,14.547,14.93,15.314,15.697,16.103,16.498,16.893,17.264,17.659,18.054,18.437,18.82,19.226,19.609,20.016,20.387,20.782,21.177,21.56,21.943,22.338,22.732,23.127,23.51,23.893,24.288,24.671,25.066,25.461,25.855,26.25,26.622,27.04,27.434,27.818,28.177,28.572,28.955,29.35,29.733,30.128,30.523,30.906,31.289,31.684,32.078,32.473,32.845,33.239,33.634,34.017,34.4,34.807,35.19,35.596,35.968,36.362,36.746,37.14,37.523,37.93,38.325,38.719,39.091,39.497,39.892,40.275,40.635,41.018,41.413,41.808,42.191,42.597,42.969,43.363,43.746,44.141,44.524,44.931,45.314,45.708,46.092,46.486,46.869,47.253,47.647,48.042,48.425,48.82,49.203,49.598,49.993,50.387,50.782,51.165,51.56,51.943,52.303,52.698,53.104,53.487,53.882,54.277,54.66,55.055,55.438,55.832,56.216,56.61,56.993,57.4,57.783,58.178,58.561,58.955,59.339,59.722,60.116,60.511,60.894,61.289,61.672,62.067,62.462,62.845,63.228,63.623,64.017,64.412,64.795,65.202,65.573,65.956,66.351,66.746,67.129,67.524,67.907,68.301,68.685,69.068,69.462,69.857,70.24,70.635,71.018,71.413,71.796,72.191,72.586,72.98,73.363,73.747,74.141,74.536,74.919,75.302,75.697,76.092,76.487,76.893,77.276,77.671,78.031,78.425,78.809,79.215,79.598,79.993,80.376,80.771,81.154,81.537,81.932,82.326,82.709,83.104,83.487,83.882,84.265,84.66,85.055,85.449,85.833,86.227,86.61,87.005,87.388,87.771,88.166,88.561,88.944,89.35,89.734,90.128,90.511,90.895,91.289,91.684,92.067,92.462,92.845,93.24,93.623,94.006,94.401,94.795,95.19,95.585,95.956,96.363,96.746,97.129,97.512,97.919,98.302,98.696,99.08,99.474,99.869,100.252,100.647,101.042,101.425,101.808,102.168,102.563,102.969,103.364,103.758,104.141,104.536,104.931,105.314,105.709,106.092,106.475,106.87,107.265,107.648,108.042,108.426,108.82,109.215,109.598,109.981,110.376,110.771,111.166,111.549,111.943,112.327,112.71,113.104,113.499,113.882,114.277,114.66,115.055,115.45,115.833,116.216,116.611,117.005,117.4,117.772,118.178,118.549,118.944,119.339,119.734,120.117,120.512,120.895,121.289,121.684,122.056,122.45,122.845,123.24,123.635,124.006,124.401,124.796,125.179,125.574,125.968,126.351,126.746,127.129,127.524,127.907],"env":"0000000000000000000000000000000000000000000000000000000000000000000000000000000111122344444334444445555678887677887888654445566556677777656899:;<<=>?>>>>>>>====>>>>????ABCBA><;;;;;;;;;:>?@>>>?>?><9765458;=<:8766654444348:;89999:975444248;<:7432343345548;=:99:9:;;877767;=?==<;;<<<=>?=<<?AA??>=<=>><<<<;;<<=;:8889999:997:<=;;<<=>@@?=<<:9:<><;877788789::;???<<;;:;;9655557<@BBA@?======<;:=@BBAAAAABCC@?>>>@BCBAAAA@AABCCB@ADED@?>>=>ABA>;88=LUXQRSSQNKJHGCGKPLIKMPKH@><=;=;BGRXXUPUUTNLJIGFDKMPGKJQMJB@?@?@>?FJUVXSRVTRMKJHHDFKOMILMQJF?><><><@EHHEE@<87777878798;>>978::=@?>==>?CNUXVUWVVSPLHGDELONIKLPLI@><><=<@GOXXWPTSTOMJIGGCJLPHJJONKE@?????>EHRVXTQVTSMLJIHEEKNOILLRJH?><><><?DKUWWQTVUQNLKIIDIKOHILPOIEA@BFFKHLGOUXUPSTSOLKHGEDJMOHKJPMJB?==<=<?FKWWXQRSTQNKJHHCGLPKHJLQKH@>>@@A=CGRXXXTWVVPMLNNLHNQTMOPTQMECDGGGEDHKVWXTTVWURPQONJLQRNEC@?>>>ACDB?;97BPXVPTSTOMJIGFCJLQILJPMKD@==<<<=EITWXRRTURNLJHGDEKONGJKQLI@?>@?@=AGOWXWQTUTOMJJHHCIKPJLLPNIC?======BFQVXTSVWTOMLJIFEKNMGLMRKIAAAFEJJKIJSVXRTUUSPLKIHDIMQLLMOQLICA@@?@?EISXXVRUVUOMKJIHGMOPILKQMLECCDCDABHLWVXRTUUSRPNLMKMPSRORSUOKFGILJIEHKMJFE@<77777877798;>>978;:=@?>==>?DNUXVVXVVSPLHGDFLOMHKLPLH@><=;=;AGPXXWPTSTOMJIGFBJLPGJJPMJD@?@??>>FJUWXSQUTSMLJHGDDLOOHLLRJH??=>;=;?ELVWWQUVUPNLKIHCIKOGIKOMID@?@A@@?DGSXXTPTUSNLKHGEEKNOIKJPLJA><=<=<?FMWWXQRTTQNJJHGCHKPJHJMPKG@????@=DHSXXVQUTSNLIHGEDKNQIMKQKI@?=><=<>CITVXQSUVSOLLJIEGKOJHKMOIF@??BAB?CFI?","seg":[[0.0,0.0],[6.33,0.09],[12.6,0.29],[18.82,0.19],[25.07,0.28],[31.29,0.27],[37.52,0.39],[43.75,0.66],[49.99,0.49],[56.22,0.64],[62.46,0.65],[68.68,0.67],[74.92,0.69],[81.15,0.61],[87.39,0.66],[93.62,0.71],[99.87,0.7],[106.09,0.51],[112.33,0.65],[118.55,0.63],[124.8,0.63]]};
+const BEATS=SONG.beats,ENV=[...SONG.env].map(ch=>(ch.charCodeAt(0)-48)/40),DUR=SONG.dur*1000;
+const LOOKS=SONG.seg.map(([at,e],i)=>{const prev=i?SONG.seg[i-1][1]:0;
+  if(e<.15)return"glow";if(e<.35)return i%2?"wave":"glow";if(e<.55)return i%2?"chase":"checker";
+  if(e-prev>.2)return"drop";return["flash","rainbow","sparkle","wave","checker","rainbow"][i%6]});
+function beatAt(sec){let lo=0,hi=BEATS.length-1;if(sec<BEATS[0])return 0;while(lo<hi){const m=(lo+hi+1)>>1;BEATS[m]<=sec?lo=m:hi=m-1}return lo}
+function lookAt(sec){let i=0;while(i+1<SONG.seg.length&&SONG.seg[i+1][0]<=sec)i++;return LOOKS[i]}
+const hexToRgb=h=>{const n=parseInt(String(h).replace("#",""),16)||0;return[n>>16&255,n>>8&255,n&255]};
+const rgb=([r,g,b])=>`rgb(${r|0},${g|0},${b|0})`;
+const mix=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t);
+function hsl(h,s,l){s/=100;l/=100;const k=n=>(n+h/30)%12,a=s*Math.min(l,1-l),f=n=>l-a*Math.max(-1,Math.min(k(n)-3,Math.min(9-k(n),1)));return[f(0)*255,f(8)*255,f(4)*255]}
+function beatInfo(t){const sec=t/1000,bi=beatAt(sec),bt=BEATS[bi],nb=BEATS[bi+1]||bt+.39;
+  return{sec,bi,ph:Math.min(1,Math.max(0,(sec-bt)/(nb-bt))),e:ENV[Math.min(ENV.length-1,Math.floor(sec*10))]||0}}
+function colorAt(s,r,c,t){
+  const K=[0,0,0];if(t<0||t>=DUR)return K;
+  const{sec,bi,ph,e}=beatInfo(t),A=hexToRgb(s.a),B=hexToRgb(s.b),hit=Math.exp(-ph*3.2);
+  const lit=(col,k)=>mix(K,col,Math.max(0,Math.min(1,k)));
+  if(s.m==="flash"){const on=e<.15?bi%2===0:true;return on?lit([255,255,255],Math.exp(-ph*4)*(.75+.25*e)):K}
+  switch(lookAt(sec)){
+    case"glow":return lit(A,.15+.5*e+.35*hit*(bi%4===0));
+    case"wave":{const p=((bi%4)+ph)/4*(C+6)-3,d=Math.abs(c-p);return lit(bi%8<4?A:B,d<2?1:d<4?(4-d)/2:.06)}
+    case"chase":{const p=((bi%2)+ph)/2*(R+3)-1.5,d=Math.abs(r-p);return lit(A,d<1.2?1:.1+.2*hit)}
+    case"checker":return lit((r+c+bi)%2?B:A,.35+.65*hit);
+    case"flash":return lit(bi%2?B:A,.25+.75*hit);
+    case"rainbow":return lit(hsl((bi*23+c*360/C+r*6)%360,95,55),.45+.55*hit);
+    case"sparkle":{const h=(Math.imul(r+1,73856093)^Math.imul(c+1,19349663)^Math.imul(bi+1,83492791))>>>0;return h%100<28?lit([255,255,255],hit*1.1):lit(B,.2)}
+    case"drop":return lit(bi%2?A:[255,255,255],.3+.7*hit);
+  }return K;
+}
+// flashlight: on for the first part of a beat, depending on how loud the song is there
+function torchAt(s,t){if(t<0||t>=DUR)return false;const{bi,ph,e}=beatInfo(t);if(ph>.35)return false;
+  if(s.m==="flash")return e<.15?bi%2===0:true;
+  return e<.15?false:e<.35?bi%4===0:true}
+
+// ---- messaging: three free public services; phones act on whichever message arrives first ----
+const MQTT_URLS=["wss://broker.hivemq.com:8884/mqtt","wss://broker.emqx.io:8084/mqtt"];
+const NTFY="https://ntfy.sh/";
+const nets={hivemq:false,emqx:false,ntfy:false};
+let showId="",onShow=()=>{},onHello=null,mq=[],es=null;
+const topic=()=>"sectionsync-"+showId;
+function renderNets(el){if(!el)return;el.innerHTML=Object.entries({hivemq:"Network A",emqx:"Network B",ntfy:"Network C"}).map(([k,n])=>`<span class="chip ${nets[k]?"ok":""}">${n} ${nets[k]?"connected":"…"}</span>`).join("")}
+function anyNet(){return nets.hivemq||nets.emqx||nets.ntfy}
+function handle(txt){let m;try{m=JSON.parse(txt)}catch(e){return}if(m&&typeof m==="object"&&+m.seq>0)onShow(m)}
+function connect(){
+  if(window.mqtt){MQTT_URLS.forEach((u,i)=>{const key=i?"emqx":"hivemq";
+    try{const c=mqtt.connect(u,{clientId:"ss_"+Math.random().toString(36).slice(2,10),connectTimeout:8000,reconnectPeriod:3000,keepalive:30,clean:true});
+      c.on("connect",()=>{nets[key]=true;c.subscribe([topic()+"/show"].concat(onHello?[topic()+"/hello"]:[]),{qos:1})});
+      c.on("close",()=>{nets[key]=false});c.on("offline",()=>{nets[key]=false});c.on("error",()=>{});
+      c.on("message",(tp,buf)=>{const s=buf.toString();if(tp.endsWith("/hello")){onHello&&onHello(s)}else handle(s)});
+      mq.push(c)}catch(e){}})}
+  try{es=new EventSource(NTFY+encodeURIComponent(topic())+"/sse?since=3h");
+    es.onopen=()=>{nets.ntfy=true};es.onerror=()=>{nets.ntfy=false};
+    es.onmessage=ev=>{try{const d=JSON.parse(ev.data);if(d.event==="message")handle(d.message)}catch(e){}}}catch(e){}
+}
+async function send(msg){const s=JSON.stringify(msg);let ok=0;
+  for(const c of mq){if(c.connected){c.publish(topic()+"/show",s,{qos:1,retain:true});ok++}}
+  for(let i=0;i<2&&ok<=mq.filter(c=>c.connected).length;i++){// one retry on the web service
+    try{const r=await fetch(NTFY+encodeURIComponent(topic()),{method:"POST",body:s});if(r.ok)ok++;else console.warn("send status",r.status)}catch(e){console.warn("send failed",String(e))}}
+  return ok}
+
+// ---- which screen ----
+const params=new URLSearchParams(location.search);
+const sid=(params.get("show")||"").replace(/[^a-z0-9]/gi,"").slice(0,16);
+if(sid){showId=sid;student()}else organizer();
+
+// =================== ORGANIZER ===================
+function organizer(){
+  $("org").hidden=false;
+  showId=store.get("show","")||Math.random().toString(36).slice(2,12);store.set("show",showId);
+  const draft={m:"song",a:"#ffc72c",b:"#7a0019",...store.get("look",{})};
+  let live=null,seq=0;const seen=new Map();
+  const url=`${location.origin}${location.pathname}?show=${showId}`;
+  function renderQR(){$("link").textContent=url;
+    if(window.qrcode){const q=qrcode(0,"M");q.addData(url);q.make();const n=q.getModuleCount();let d="";
+      for(let r=0;r<n;r++)for(let c=0;c<n;c++)if(q.isDark(r,c))d+=`M${c} ${r}h1v1h-1z`;
+      $("qr").innerHTML=`<svg viewBox="0 0 ${n} ${n}" shape-rendering="crispEdges"><path d="${d}"/></svg>`}
+    else $("qr").textContent="QR code didn't load. Share the link instead."}
+  function renderLook(){for(const b of $("looks").children)b.classList.toggle("on",b.dataset.m===draft.m);$("ca").value=draft.a;$("cb").value=draft.b;store.set("look",draft)}
+  renderQR();renderLook();
+  $("looks").onclick=e=>{const b=e.target.closest("button");if(b){draft.m=b.dataset.m;renderLook()}};
+  $("ca").oninput=()=>{draft.a=$("ca").value;renderLook()};$("cb").oninput=()=>{draft.b=$("cb").value;renderLook()};
+  $("copy").onclick=async()=>{try{await navigator.clipboard.writeText(url);$("orgStatus").textContent="Link copied."}catch(e){$("orgStatus").textContent=url}};
+  $("newShow").onclick=()=>{store.set("show",Math.random().toString(36).slice(2,12));location.reload()};
+  async function go(msg,label){seq=Date.now();live={...msg,seq};const n=await send(live);
+    $("orgStatus").textContent=n?`${label} (sent on ${n} network${n>1?"s":""})`:"Not connected to any network. Check your internet.";
+    $("go").classList.toggle("live",!live.stop&&!live.until)}
+  $("go").onclick=()=>go({t0:Date.now()-250,m:draft.m,a:draft.a,b:draft.b},"Live! Phones are following the song.");
+  $("test").onclick=()=>{const t0=Date.now()-46000;go({t0,until:t0+50000,m:draft.m,a:draft.a,b:draft.b},"Test flash sent: phones flash for 4 seconds.")};
+  $("stop").onclick=()=>go({stop:true},"Stopped. Phones went dark.");
+  const nudge=ms=>()=>{if(!live||live.stop){$("orgStatus").textContent="Start the show first.";return}go({...live,t0:live.t0+ms},`Moved the lights ${Math.abs(ms)/1000} s ${ms<0?"ahead":"back"}.`)};
+  $("behind").onclick=nudge(-100);$("ahead").onclick=nudge(100);
+  onHello=s=>{const id=String(s).slice(0,20);seen.set(id,Date.now())};
+  onShow=m=>{if(!live||m.seq>live.seq)live=m};// another organizer tab
+  connect();
+  const prev=$("prev");
+  (function frame(){
+    const now=Date.now();let t=performance.now()%DUR;const s=live&&!live.stop?live:draft;
+    if(live&&!live.stop){t=now-live.t0;if(live.until&&now>live.until)t=-1}
+    const W=prev.clientWidth||400,cell=Math.max(4,Math.floor(W/C)),dpr=Math.min(2,devicePixelRatio||1);
+    if(prev.width!==Math.round(cell*C*dpr)){prev.width=Math.round(cell*C*dpr);prev.height=Math.round(cell*R*dpr)}
+    const x=prev.getContext("2d");x.setTransform(dpr,0,0,dpr,0,0);x.fillStyle="#05070b";x.fillRect(0,0,cell*C,cell*R);
+    for(let r=0;r<R;r++)for(let c=0;c<C;c++){x.fillStyle=rgb(t<0?[18,22,30]:colorAt(s,r,c,t));x.fillRect(c*cell+1,(R-1-r)*cell+1,cell-2,cell-2)}
+    const lt=live&&!live.stop&&!live.until?now-live.t0:-1;
+    $("clock").textContent=lt>=0&&lt<DUR?`${Math.floor(lt/60000)}:${String(Math.floor(lt/1000)%60).padStart(2,"0")}`:lt>=DUR?"Done":"--:--";
+    if(lt>=DUR)$("go").classList.remove("live");
+    requestAnimationFrame(frame)})();
+  setInterval(()=>{const cut=Date.now()-25000;let n=0;for(const[k,v]of seen){if(v<cut)seen.delete(k);else n++}$("phones").textContent=n;renderNets($("netsOrg"))},1000);
+}
+
+// =================== STUDENT ===================
+function student(){
+  $("stage").hidden=false;$("join").hidden=false;
+  $("sMsg").textContent="";$("sBig").textContent="Light show";
+  $("sFoot").textContent="Allow the camera when asked: it's only used to blink your flashlight. Nothing is recorded.";
+  const seat=store.get("seat",null)||[Math.floor(Math.random()*R),Math.floor(Math.random()*C)];store.set("seat",seat);
+  const me=Math.random().toString(36).slice(2,10);
+  let show=null,joined=false,track=null,torchOn=false,torchBusy=false,wake=null;
+
+  async function setTorch(on){if(!track||track.readyState!=="live"||torchBusy)return;torchBusy=true;
+    try{await track.applyConstraints({advanced:[{torch:on}]});torchOn=on}catch(e){}torchBusy=false}
+  async function getTorch(){
+    try{if(!navigator.mediaDevices?.getUserMedia)return;
+      let s=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"}},audio:false});
+      let t=s.getVideoTracks()[0];const caps=x=>{try{return x.getCapabilities?x.getCapabilities():{}}catch(e){return{}}};
+      if(caps(t).torch!==true&&navigator.mediaDevices.enumerateDevices){// some Androids: the light is on another back camera
+        const cams=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==="videoinput");
+        for(const d of cams.slice(0,6)){if(d.deviceId===t.getSettings().deviceId)continue;
+          try{const n=await navigator.mediaDevices.getUserMedia({video:{deviceId:{exact:d.deviceId}}});const nt=n.getVideoTracks()[0];
+            if(caps(nt).torch===true){s.getTracks().forEach(x=>x.stop());s=n;t=nt;break}else n.getTracks().forEach(x=>x.stop())}catch(e){}}}
+      track=t;$("v").srcObject=s;try{await $("v").play()}catch(e){}
+      t.onended=()=>{track=null;if(joined)$("relight").hidden=false};
+      $("relight").hidden=true;
+    }catch(e){track=null}}
+  async function keepAwake(){try{wake=await navigator.wakeLock?.request("screen")}catch(e){}}
+  $("join").onclick=async()=>{$("join").hidden=true;joined=true;
+    try{document.documentElement.requestFullscreen?.().catch(()=>{})}catch(e){}
+    keepAwake();await getTorch();
+    if(track){await setTorch(true);setTimeout(()=>setTorch(false),400)}// quick blink: "it works"
+  };
+  $("relight").onclick=async e=>{e.stopPropagation();await getTorch();keepAwake()};
+  document.addEventListener("visibilitychange",()=>{if(document.hidden){setTorch(false)}else if(joined){keepAwake();if(!track||track.readyState!=="live")$("relight").hidden=false}});
+
+  onShow=m=>{if(!show||m.seq>show.seq)show=m};
+  connect();
+  // check in so the organizer can count phones
+  setInterval(()=>{if(!joined)return;for(const c of mq)if(c.connected)c.publish(topic()+"/hello",me,{qos:0})},8000);
+
+  let lastBig="",lastMsg="",lastFoot="";
+  const put=(id,v,k)=>{if(v!==k)$(id).textContent=v;return v};
+  (function frame(){
+    const now=Date.now();let big="",msg="",foot="",bg="#000",torch=false;
+    if(!joined){big="Light show";foot="Allow the camera when asked: it's only used to blink your flashlight. Nothing is recorded."}
+    else{
+      const conn=anyNet();
+      const running=show&&!show.stop&&now>=show.t0&&now-show.t0<DUR&&!(show.until&&now>show.until);
+      if(running){const t=now-show.t0;bg=rgb(colorAt(show,seat[0],seat[1],t));torch=torchAt(show,t);
+        foot=t<4000&&!show.until?"Hold your phone up!":""}
+      else if(show&&!show.stop&&!show.until&&now-show.t0>=DUR&&now-show.t0<DUR+120000){big="";msg="Show over. Thanks!"}
+      else{big="Ready";msg="Waiting for the song. Turn brightness all the way up and keep this page open.";
+        foot=`${conn?"Connected":"Connecting…"} · ${track?"flashlight ready":"screen only (no flashlight)"}`}
+    }
+    $("stage").style.background=bg;
+    lastBig=put("sBig",big,lastBig);lastMsg=put("sMsg",msg,lastMsg);lastFoot=put("sFoot",foot,lastFoot);
+    if(track&&torch!==torchOn)setTorch(torch);
+    requestAnimationFrame(frame)})();
+}
+}
+</script>
+</body>
+</html>
