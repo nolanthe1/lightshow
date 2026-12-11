@@ -34,6 +34,7 @@ input[type=color]{width:64px;height:44px;border:1px solid var(--line);border-rad
 .link{font-size:13px;color:var(--mute);overflow-wrap:anywhere;margin:8px 0}
 #go{width:100%;min-height:96px;font:800 34px "Barlow Condensed",sans-serif}
 #go.live{background:var(--ok);border-color:var(--ok);color:#04170b}
+.tabs{display:flex;gap:6px;background:#0b0d12;border:1px solid var(--line);border-radius:14px;padding:5px}.tabs button{flex:1;border:0;min-height:52px;font-size:18px}
 .big{font:800 40px/1 "Barlow Condensed",sans-serif;color:var(--acc);font-variant-numeric:tabular-nums}
 canvas{display:block;width:100%;height:auto;border-radius:8px;background:#05070b}
 [hidden]{display:none!important}
@@ -57,6 +58,11 @@ video{position:fixed;width:1px;height:1px;opacity:0;pointer-events:none}
   <p class="sub">Students scan the QR code and tap Join. When the song starts, hit START: every phone's flashlight and screen flash on the beat.</p>
   <div class="grid">
     <div>
+      <div class="card">
+        <h2>Song</h2>
+        <div class="tabs" id="songs" role="tablist"></div>
+        <p class="note" id="songInfo"></p>
+      </div>
       <div class="card">
         <button id="go" class="primary">START</button>
         <p class="note">Tap the instant you hear the first note.</p>
@@ -105,25 +111,30 @@ const store={get(k,d){try{const v=localStorage.getItem("ssl."+k);return v==null?
 const R=12,C=20;
 
 // ---- the song: beats and loudness measured from the track ----
-const SONG={"dur":127.96,"bpm":152.0,"beats":[0.0,0.395,0.789,1.184,1.579,1.974,2.368,2.763,3.158,3.553,3.947,4.342,4.748,5.143,5.538,5.933,6.327,6.722,7.117,7.512,7.895,8.278,8.673,9.079,9.474,9.868,10.252,10.646,11.041,11.436,11.831,12.214,12.597,12.992,13.386,13.781,14.164,14.547,14.93,15.314,15.697,16.103,16.498,16.893,17.264,17.659,18.054,18.437,18.82,19.226,19.609,20.016,20.387,20.782,21.177,21.56,21.943,22.338,22.732,23.127,23.51,23.893,24.288,24.671,25.066,25.461,25.855,26.25,26.622,27.04,27.434,27.818,28.177,28.572,28.955,29.35,29.733,30.128,30.523,30.906,31.289,31.684,32.078,32.473,32.845,33.239,33.634,34.017,34.4,34.807,35.19,35.596,35.968,36.362,36.746,37.14,37.523,37.93,38.325,38.719,39.091,39.497,39.892,40.275,40.635,41.018,41.413,41.808,42.191,42.597,42.969,43.363,43.746,44.141,44.524,44.931,45.314,45.708,46.092,46.486,46.869,47.253,47.647,48.042,48.425,48.82,49.203,49.598,49.993,50.387,50.782,51.165,51.56,51.943,52.303,52.698,53.104,53.487,53.882,54.277,54.66,55.055,55.438,55.832,56.216,56.61,56.993,57.4,57.783,58.178,58.561,58.955,59.339,59.722,60.116,60.511,60.894,61.289,61.672,62.067,62.462,62.845,63.228,63.623,64.017,64.412,64.795,65.202,65.573,65.956,66.351,66.746,67.129,67.524,67.907,68.301,68.685,69.068,69.462,69.857,70.24,70.635,71.018,71.413,71.796,72.191,72.586,72.98,73.363,73.747,74.141,74.536,74.919,75.302,75.697,76.092,76.487,76.893,77.276,77.671,78.031,78.425,78.809,79.215,79.598,79.993,80.376,80.771,81.154,81.537,81.932,82.326,82.709,83.104,83.487,83.882,84.265,84.66,85.055,85.449,85.833,86.227,86.61,87.005,87.388,87.771,88.166,88.561,88.944,89.35,89.734,90.128,90.511,90.895,91.289,91.684,92.067,92.462,92.845,93.24,93.623,94.006,94.401,94.795,95.19,95.585,95.956,96.363,96.746,97.129,97.512,97.919,98.302,98.696,99.08,99.474,99.869,100.252,100.647,101.042,101.425,101.808,102.168,102.563,102.969,103.364,103.758,104.141,104.536,104.931,105.314,105.709,106.092,106.475,106.87,107.265,107.648,108.042,108.426,108.82,109.215,109.598,109.981,110.376,110.771,111.166,111.549,111.943,112.327,112.71,113.104,113.499,113.882,114.277,114.66,115.055,115.45,115.833,116.216,116.611,117.005,117.4,117.772,118.178,118.549,118.944,119.339,119.734,120.117,120.512,120.895,121.289,121.684,122.056,122.45,122.845,123.24,123.635,124.006,124.401,124.796,125.179,125.574,125.968,126.351,126.746,127.129,127.524,127.907],"env":"0000000000000000000000000000000000000000000000000000000000000000000000000000000111122344444334444445555678887677887888654445566556677777656899:;<<=>?>>>>>>>====>>>>????ABCBA><;;;;;;;;;:>?@>>>?>?><9765458;=<:8766654444348:;89999:975444248;<:7432343345548;=:99:9:;;877767;=?==<;;<<<=>?=<<?AA??>=<=>><<<<;;<<=;:8889999:997:<=;;<<=>@@?=<<:9:<><;877788789::;???<<;;:;;9655557<@BBA@?======<;:=@BBAAAAABCC@?>>>@BCBAAAA@AABCCB@ADED@?>>=>ABA>;88=LUXQRSSQNKJHGCGKPLIKMPKH@><=;=;BGRXXUPUUTNLJIGFDKMPGKJQMJB@?@?@>?FJUVXSRVTRMKJHHDFKOMILMQJF?><><><@EHHEE@<87777878798;>>978::=@?>==>?CNUXVUWVVSPLHGDELONIKLPLI@><><=<@GOXXWPTSTOMJIGGCJLPHJJONKE@?????>EHRVXTQVTSMLJIHEEKNOILLRJH?><><><?DKUWWQTVUQNLKIIDIKOHILPOIEA@BFFKHLGOUXUPSTSOLKHGEDJMOHKJPMJB?==<=<?FKWWXQRSTQNKJHHCGLPKHJLQKH@>>@@A=CGRXXXTWVVPMLNNLHNQTMOPTQMECDGGGEDHKVWXTTVWURPQONJLQRNEC@?>>>ACDB?;97BPXVPTSTOMJIGFCJLQILJPMKD@==<<<=EITWXRRTURNLJHGDEKONGJKQLI@?>@?@=AGOWXWQTUTOMJJHHCIKPJLLPNIC?======BFQVXTSVWTOMLJIFEKNMGLMRKIAAAFEJJKIJSVXRTUUSPLKIHDIMQLLMOQLICA@@?@?EISXXVRUVUOMKJIHGMOPILKQMLECCDCDABHLWVXRTUUSRPNLMKMPSRORSUOKFGILJIEHKMJFE@<77777877798;>>978;:=@?>==>?DNUXVVXVVSPLHGDFLOMHKLPLH@><=;=;AGPXXWPTSTOMJIGFBJLPGJJPMJD@?@??>>FJUWXSQUTSMLJHGDDLOOHLLRJH??=>;=;?ELVWWQUVUPNLKIHCIKOGIKOMID@?@A@@?DGSXXTPTUSNLKHGEEKNOIKJPLJA><=<=<?FMWWXQRTTQNJJHGCHKPJHJMPKG@????@=DHSXXVQUTSNLIHGEDKNQIMKQKI@?=><=<>CITVXQSUVSOLLJIEGKOJHKMOIF@??BAB?CFI?","seg":[[0.0,0.0],[6.33,0.09],[12.6,0.29],[18.82,0.19],[25.07,0.28],[31.29,0.27],[37.52,0.39],[43.75,0.66],[49.99,0.49],[56.22,0.64],[62.46,0.65],[68.68,0.67],[74.92,0.69],[81.15,0.61],[87.39,0.66],[93.62,0.71],[99.87,0.7],[106.09,0.51],[112.33,0.65],[118.55,0.63],[124.8,0.63]]};
-const BEATS=SONG.beats,ENV=[...SONG.env].map(ch=>(ch.charCodeAt(0)-48)/40),DUR=SONG.dur*1000;
-const LOOKS=SONG.seg.map(([at,e],i)=>{const prev=i?SONG.seg[i-1][1]:0;
-  if(e<.15)return"glow";if(e<.35)return i%2?"wave":"glow";if(e<.55)return i%2?"chase":"checker";
-  if(e-prev>.2)return"drop";return["flash","rainbow","sparkle","wave","checker","rainbow"][i%6]});
-function beatAt(sec){let lo=0,hi=BEATS.length-1;if(sec<BEATS[0])return 0;while(lo<hi){const m=(lo+hi+1)>>1;BEATS[m]<=sec?lo=m:hi=m-1}return lo}
-function lookAt(sec){let i=0;while(i+1<SONG.seg.length&&SONG.seg[i+1][0]<=sec)i++;return LOOKS[i]}
+const SONGS_RAW={"myproject":{"dur":127.96,"bpm":152.0,"beats":[0.0,0.395,0.789,1.184,1.579,1.974,2.368,2.763,3.158,3.553,3.947,4.342,4.748,5.143,5.538,5.933,6.327,6.722,7.117,7.512,7.895,8.278,8.673,9.079,9.474,9.868,10.252,10.646,11.041,11.436,11.831,12.214,12.597,12.992,13.386,13.781,14.164,14.547,14.93,15.314,15.697,16.103,16.498,16.893,17.264,17.659,18.054,18.437,18.82,19.226,19.609,20.016,20.387,20.782,21.177,21.56,21.943,22.338,22.732,23.127,23.51,23.893,24.288,24.671,25.066,25.461,25.855,26.25,26.622,27.04,27.434,27.818,28.177,28.572,28.955,29.35,29.733,30.128,30.523,30.906,31.289,31.684,32.078,32.473,32.845,33.239,33.634,34.017,34.4,34.807,35.19,35.596,35.968,36.362,36.746,37.14,37.523,37.93,38.325,38.719,39.091,39.497,39.892,40.275,40.635,41.018,41.413,41.808,42.191,42.597,42.969,43.363,43.746,44.141,44.524,44.931,45.314,45.708,46.092,46.486,46.869,47.253,47.647,48.042,48.425,48.82,49.203,49.598,49.993,50.387,50.782,51.165,51.56,51.943,52.303,52.698,53.104,53.487,53.882,54.277,54.66,55.055,55.438,55.832,56.216,56.61,56.993,57.4,57.783,58.178,58.561,58.955,59.339,59.722,60.116,60.511,60.894,61.289,61.672,62.067,62.462,62.845,63.228,63.623,64.017,64.412,64.795,65.202,65.573,65.956,66.351,66.746,67.129,67.524,67.907,68.301,68.685,69.068,69.462,69.857,70.24,70.635,71.018,71.413,71.796,72.191,72.586,72.98,73.363,73.747,74.141,74.536,74.919,75.302,75.697,76.092,76.487,76.893,77.276,77.671,78.031,78.425,78.809,79.215,79.598,79.993,80.376,80.771,81.154,81.537,81.932,82.326,82.709,83.104,83.487,83.882,84.265,84.66,85.055,85.449,85.833,86.227,86.61,87.005,87.388,87.771,88.166,88.561,88.944,89.35,89.734,90.128,90.511,90.895,91.289,91.684,92.067,92.462,92.845,93.24,93.623,94.006,94.401,94.795,95.19,95.585,95.956,96.363,96.746,97.129,97.512,97.919,98.302,98.696,99.08,99.474,99.869,100.252,100.647,101.042,101.425,101.808,102.168,102.563,102.969,103.364,103.758,104.141,104.536,104.931,105.314,105.709,106.092,106.475,106.87,107.265,107.648,108.042,108.426,108.82,109.215,109.598,109.981,110.376,110.771,111.166,111.549,111.943,112.327,112.71,113.104,113.499,113.882,114.277,114.66,115.055,115.45,115.833,116.216,116.611,117.005,117.4,117.772,118.178,118.549,118.944,119.339,119.734,120.117,120.512,120.895,121.289,121.684,122.056,122.45,122.845,123.24,123.635,124.006,124.401,124.796,125.179,125.574,125.968,126.351,126.746,127.129,127.524,127.907],"env":"0000000000000000000000000000000000000000000000000000000000000000000000000000000111122344444334444445555678887677887888654445566556677777656899:;<<=>?>>>>>>>====>>>>????ABCBA><;;;;;;;;;:>?@>>>?>?><9765458;=<:8766654444348:;89999:975444248;<:7432343345548;=:99:9:;;877767;=?==<;;<<<=>?=<<?AA??>=<=>><<<<;;<<=;:8889999:997:<=;;<<=>@@?=<<:9:<><;877788789::;???<<;;:;;9655557<@BBA@?======<;:=@BBAAAAABCC@?>>>@BCBAAAA@AABCCB@ADED@?>>=>ABA>;88=LUXQRSSQNKJHGCGKPLIKMPKH@><=;=;BGRXXUPUUTNLJIGFDKMPGKJQMJB@?@?@>?FJUVXSRVTRMKJHHDFKOMILMQJF?><><><@EHHEE@<87777878798;>>978::=@?>==>?CNUXVUWVVSPLHGDELONIKLPLI@><><=<@GOXXWPTSTOMJIGGCJLPHJJONKE@?????>EHRVXTQVTSMLJIHEEKNOILLRJH?><><><?DKUWWQTVUQNLKIIDIKOHILPOIEA@BFFKHLGOUXUPSTSOLKHGEDJMOHKJPMJB?==<=<?FKWWXQRSTQNKJHHCGLPKHJLQKH@>>@@A=CGRXXXTWVVPMLNNLHNQTMOPTQMECDGGGEDHKVWXTTVWURPQONJLQRNEC@?>>>ACDB?;97BPXVPTSTOMJIGFCJLQILJPMKD@==<<<=EITWXRRTURNLJHGDEKONGJKQLI@?>@?@=AGOWXWQTUTOMJJHHCIKPJLLPNIC?======BFQVXTSVWTOMLJIFEKNMGLMRKIAAAFEJJKIJSVXRTUUSPLKIHDIMQLLMOQLICA@@?@?EISXXVRUVUOMKJIHGMOPILKQMLECCDCDABHLWVXRTUUSRPNLMKMPSRORSUOKFGILJIEHKMJFE@<77777877798;>>978;:=@?>==>?DNUXVVXVVSPLHGDFLOMHKLPLH@><=;=;AGPXXWPTSTOMJIGFBJLPGJJPMJD@?@??>>FJUWXSQUTSMLJHGDDLOOHLLRJH??=>;=;?ELVWWQUVUPNLKIHCIKOGIKOMID@?@A@@?DGSXXTPTUSNLKHGEEKNOIKJPLJA><=<=<?FMWWXQRTTQNJJHGCHKPJHJMPKG@????@=DHSXXVQUTSNLIHGEDKNQIMKQKI@?=><=<>CITVXQSUVSOLLJIEGKOJHKMOIF@??BAB?CFI?","seg":[[0.0,0.0],[6.33,0.09],[12.6,0.29],[18.82,0.19],[25.07,0.28],[31.29,0.27],[37.52,0.39],[43.75,0.66],[49.99,0.49],[56.22,0.64],[62.46,0.65],[68.68,0.67],[74.92,0.69],[81.15,0.61],[87.39,0.66],[93.62,0.71],[99.87,0.7],[106.09,0.51],[112.33,0.65],[118.55,0.63],[124.8,0.63]],"lead":1.85,"name":"My Project"},"sandstorm":{"dur":232.28,"bpm":136.11,"beats":[0.163,0.603,1.044,1.485,1.926,2.367,2.807,3.248,3.689,4.13,4.571,5.012,5.452,5.893,6.334,6.775,7.216,7.656,8.097,8.538,8.979,9.42,9.861,10.301,10.742,11.183,11.624,12.065,12.505,12.946,13.387,13.828,14.269,14.71,15.15,15.591,16.032,16.473,16.914,17.354,17.795,18.236,18.677,19.118,19.559,19.999,20.44,20.881,21.322,21.763,22.204,22.644,23.085,23.526,23.967,24.408,24.848,25.289,25.73,26.171,26.612,27.053,27.493,27.934,28.375,28.816,29.257,29.697,30.138,30.579,31.02,31.461,31.902,32.342,32.783,33.224,33.665,34.106,34.546,34.987,35.428,35.869,36.31,36.751,37.191,37.632,38.073,38.514,38.955,39.395,39.836,40.277,40.718,41.159,41.6,42.04,42.481,42.922,43.363,43.804,44.245,44.685,45.126,45.567,46.008,46.449,46.889,47.33,47.771,48.212,48.653,49.094,49.534,49.975,50.416,50.857,51.298,51.738,52.179,52.62,53.061,53.502,53.943,54.383,54.824,55.265,55.706,56.147,56.587,57.028,57.469,57.91,58.351,58.792,59.232,59.673,60.114,60.555,60.996,61.436,61.877,62.318,62.759,63.2,63.641,64.081,64.522,64.963,65.404,65.845,66.286,66.726,67.167,67.608,68.049,68.49,68.93,69.371,69.812,70.253,70.694,71.135,71.575,72.016,72.457,72.898,73.339,73.779,74.22,74.661,75.102,75.543,75.984,76.424,76.865,77.306,77.747,78.188,78.628,79.069,79.51,79.951,80.392,80.833,81.273,81.714,82.155,82.596,83.037,83.477,83.918,84.359,84.8,85.241,85.682,86.122,86.563,87.004,87.445,87.886,88.327,88.767,89.208,89.649,90.09,90.531,90.971,91.412,91.853,92.294,92.735,93.176,93.616,94.057,94.498,94.939,95.38,95.82,96.261,96.702,97.143,97.584,98.025,98.465,98.906,99.347,99.788,100.229,100.669,101.11,101.551,101.992,102.433,102.874,103.314,103.755,104.196,104.637,105.078,105.518,105.959,106.4,106.841,107.282,107.723,108.163,108.604,109.045,109.486,109.927,110.368,110.808,111.249,111.69,112.131,112.572,113.012,113.453,113.894,114.335,114.776,115.217,115.657,116.098,116.539,116.98,117.421,117.861,118.302,118.743,119.184,119.625,120.066,120.506,120.947,121.388,121.829,122.27,122.71,123.151,123.592,124.033,124.474,124.915,125.355,125.796,126.237,126.678,127.119,127.559,128.0,128.441,128.882,129.323,129.764,130.204,130.645,131.086,131.527,131.968,132.409,132.849,133.29,133.731,134.172,134.613,135.053,135.494,135.935,136.376,136.817,137.258,137.698,138.139,138.58,139.021,139.462,139.902,140.343,140.784,141.225,141.666,142.107,142.547,142.988,143.429,143.87,144.311,144.751,145.192,145.633,146.074,146.515,146.956,147.396,147.837,148.278,148.719,149.16,149.6,150.041,150.482,150.923,151.364,151.805,152.245,152.686,153.127,153.568,154.009,154.45,154.89,155.331,155.772,156.213,156.654,157.094,157.535,157.976,158.417,158.858,159.299,159.739,160.18,160.621,161.062,161.503,161.943,162.384,162.825,163.266,163.707,164.148,164.588,165.029,165.47,165.911,166.352,166.792,167.233,167.674,168.115,168.556,168.997,169.437,169.878,170.319,170.76,171.201,171.641,172.082,172.523,172.964,173.405,173.846,174.286,174.727,175.168,175.609,176.05,176.491,176.931,177.372,177.813,178.254,178.695,179.135,179.576,180.017,180.458,180.899,181.34,181.78,182.221,182.662,183.103,183.544,183.984,184.425,184.866,185.307,185.748,186.189,186.629,187.07,187.511,187.952,188.393,188.833,189.274,189.715,190.156,190.597,191.038,191.478,191.919,192.36,192.801,193.242,193.682,194.123,194.564,195.005,195.446,195.887,196.327,196.768,197.209,197.65,198.091,198.532,198.972,199.413,199.854,200.295,200.736,201.176,201.617,202.058,202.499,202.94,203.381,203.821,204.262,204.703,205.144,205.585,206.025,206.466,206.907,207.348,207.789,208.23,208.67,209.111,209.552,209.993,210.434,210.874,211.315,211.756,212.197,212.638,213.079,213.519,213.96,214.401,214.842,215.283,215.723,216.164,216.605,217.046,217.487,217.928,218.368,218.809,219.25,219.691,220.132,220.573,221.013,221.454,221.895,222.336,222.777,223.217,223.658,224.099,224.54,224.981,225.422,225.862,226.303,226.744,227.185,227.626,228.066,228.507,228.948,229.389,229.83,230.271,230.711,231.152,231.593,232.034],"env":"000000000000000000001348<?CNTWMGBA?<:87544321111011100000000000011111110001111001111111111111233222222233333333345555544556555565567776667689988888789:987778789;:9799889:9889HRXOJOTWQLJGD><:9778877799866878998888>BA<:=@BBACB?::;:8789999:::89;::9;;;9::;9:?LUXQMMIF@ACDBAEHEA>@BDGGHEC?ADFDCEGGDBBBEFGFEDEGHHFEEGHHGFGJJKKKLOPPPOOOOPQRVVUPRURMIPSPJJSURIIPQOHMTRMGOSQJJSVTMPWVRKQXUPJRVTMKUWTJJRRRMSXUPMUXUNMWWXWWXTRLQWTPKSVSKKTVSJKRROHOVTNHQWULJTVSLOWURKQXTOJRVTNMTVRKLSRQKRWVPLUXUMMUVVTWXURMSXTNKUXWNLSUQJLTSOIOURLHQUTLKSTRKPVUQKQWUPKUXWNNUVSKMUTQKSXXRMTVSLLTVXXXXSOJRWTNKVXULMVWSLOUSNGNUTNJSVSKLUVTLQWUPKTXUNKSUSLMUVRJMVURKSXWQNXXVNNVUXWXXVSNUWTMKUXVPQXUSMRWTQKTWUNLTWTNOWUSMSXTPLUWTMLUWTOPXVSLQVTQMUXTMLTUSNOWUXUXXUQNUXTMLTVSOPVRQLRVTRNVXVNMUWTNQXUSNTWSOLUWUNLSTRNQXUSLQWTQKTWUNMVWUOQWTXSXWTPMUXTLKSTRNQXTRLQUROLVXVNMUWUNPWTRMTXTPLVWUMLTVTOQXUSLTWTOMVXVONTTRORXUXVXXURNUWSNNUSRMQWTSNUXUPMUWTOPWUSORWSRNUXTQMUVTPPVTSOQURQNTWVWVXXWVXXXXXXXVXWXTRNKHFCA?><:876543221100000000000000000000000000111110111111111111222222222BOXOGBA?<8754333333BPXQGAAHOTPGB@FMRNFJOSLEA@>;9::876655678878999;>?=9889888HRXPIEEB?=>>=;999:9:9:9::9889:99899:;;;<=<:;;;99::::;;:99:99999:;<<<<;<<<:99;;;:;<=<<;::::999:;;999:<;;:<<<;:9:;;;99;<<<::;<=<<:;<<:9<==;::<=?@?@>=DMWXUWTUNJKIE><=@?=:;<===;::;;;99;;;::=BEB>>?BEEECB><>GKKGMNIACELPPJILI@>JQOLPRIDLSVOKJOUPG=<;999<=;769<=:;DEB:99:@FHD@>@ACBDBB@HOLB8:;;:;==;989:<=HRQG=FMXVUVTRKHHDA:88::98:<<<<??BCFB?;==<:8:<=;;>ADCAB@@<;99:99:::9;?ABBEFB<88:<>=<>CGDA@BDIFA;?CFDBDDC@@ABBBCDBA<@CECACHHD??ACFFGFC>?BDDDGIGCBBDDEFHFB>AFGGEFGGFGHGEEGHFDCEGIHFEHJLJGEEGIJJHIJKHGFGHHHIHIJIIIHHGIJKIGFHIIIIJKLMMNOPQPOOPPPQQQUUSPSTPLLRSPJKQRNINTSNHMQOKHPSSLJPRPKOUTRLSVTNNUWSKLRTOIKRRQMQSQKJSVUNOUVXUVUQNJPUSMIOQPLNUUPHJQPNHMSRNMUVQIJQRPKPUSNKRURMLUVRIKSTPJLQQPNSVSMKSTRMOUTURUUQNKQURLIOQPKLQRPJNTQKGOTQKKTUQIKQQPKQURNJSUTONTUTNOUTPILQPKIOUSMMTUSMOSRUSXWRNKSVSMKQQNHKSURKNTRLHPVSKJQSRLMQQPKQUVQMRVUOLQRSOPUSPLOSQPNUWURQVWVTUWUWVXUPNKQRPJIOPOLNSQPKPTTPMSUSMLRSQMPVTQLQUQLHQTSNOWWSOQURPNTVSOMTUSMLRUUPPUSVSXUROMQSQMNSSQNPUSQLQSPLJSVTNMSSQNQTPONUURPOUTSNLRQSOQUQOKRUVWTXTVVWXUUUVWUWUVSQNLOQOKJNONJLRPNFLOQMJPRQKJQQOHKQQOLRUQJHQTRLLQQNIMTRNJPUSMJQTQJLSTQKOUVXUXURMKRURLNTSNIOTSOHNRRMIPQOKNVTOIMSPMIOSRPNUTRLJPOQMRUQMIPTTONSUTNPUWTPRVUVTVURMKRTQKMTSOINUUPINSRLJQSQKNUTOJORQMLRVSMKSUSKJPPSQUVQLIOTPIHPTRKKPTUSVXUURWURMLSTQLMSSQKOTTNJPSSMKRSRLKPMMJPTRNLSUSNNTTRNMRQQLRVTNHNRUSSVUTRUXWTQTUUVVXWVRPNMIFBA?<98754321100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000","seg":[[0.16,0.12],[7.22,0.09],[14.27,0.31],[21.32,0.4],[28.38,0.67],[35.43,0.84],[42.48,0.84],[49.53,0.84],[56.59,0.85],[63.64,0.86],[70.69,0.87],[77.75,0.87],[84.8,0.88],[91.85,0.39],[98.91,0.34],[105.96,0.29],[113.01,0.26],[120.07,0.38],[127.12,0.52],[134.17,0.44],[141.22,0.37],[148.28,0.5],[155.33,0.65],[162.38,0.8],[169.44,0.8],[176.49,0.8],[183.54,0.82],[190.6,0.83],[197.65,0.84],[204.7,0.82],[211.76,0.8],[218.81,0.81],[225.86,0.82]],"lead":1.7,"name":"Sandstorm"}};
+// prepare each song once: beats, loudness (0..1 at 10 per second), and one look per 16-beat phrase
+const SONGS={};
+for(const[k,s]of Object.entries(SONGS_RAW)){const env=[...s.env].map(ch=>(ch.charCodeAt(0)-48)/40);
+  const looks=s.seg.map(([at,e],i)=>{const prev=i?s.seg[i-1][1]:0;
+    if(e<.15)return"glow";if(e<.35)return i%2?"wave":"glow";if(e<.55)return i%2?"chase":"checker";
+    if(e-prev>.2)return"drop";return["flash","rainbow","sparkle","wave","checker","rainbow"][i%6]});
+  const loud=s.seg.find(x=>x[1]>=.6);
+  SONGS[k]={name:s.name,bpm:s.bpm,BEATS:s.beats,ENV:env,DUR:s.dur*1000,SEG:s.seg,LOOKS:looks,lead:s.lead*1000,test:(loud?loud[0]+2:30)*1000}}
+const songOf=s=>SONGS[s&&s.song]||SONGS.myproject;
+function beatAt(G,sec){const B=G.BEATS;let lo=0,hi=B.length-1;if(sec<B[0])return 0;while(lo<hi){const m=(lo+hi+1)>>1;B[m]<=sec?lo=m:hi=m-1}return lo}
+function lookAt(G,sec){let i=0;while(i+1<G.SEG.length&&G.SEG[i+1][0]<=sec)i++;return G.LOOKS[i]}
 const hexToRgb=h=>{const n=parseInt(String(h).replace("#",""),16)||0;return[n>>16&255,n>>8&255,n&255]};
 const rgb=([r,g,b])=>`rgb(${r|0},${g|0},${b|0})`;
 const mix=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t);
 function hsl(h,s,l){s/=100;l/=100;const k=n=>(n+h/30)%12,a=s*Math.min(l,1-l),f=n=>l-a*Math.max(-1,Math.min(k(n)-3,Math.min(9-k(n),1)));return[f(0)*255,f(8)*255,f(4)*255]}
-function beatInfo(t){const sec=t/1000,bi=beatAt(sec),bt=BEATS[bi],nb=BEATS[bi+1]||bt+.39;
-  return{sec,bi,ph:Math.min(1,Math.max(0,(sec-bt)/(nb-bt))),e:ENV[Math.min(ENV.length-1,Math.floor(sec*10))]||0}}
+function beatInfo(G,t){const sec=t/1000,bi=beatAt(G,sec),bt=G.BEATS[bi],nb=G.BEATS[bi+1]||bt+60/G.bpm;
+  return{sec,bi,ph:Math.min(1,Math.max(0,(sec-bt)/(nb-bt))),e:G.ENV[Math.min(G.ENV.length-1,Math.floor(sec*10))]||0}}
 function colorAt(s,r,c,t){
-  const K=[0,0,0];if(t<0||t>=DUR)return K;
-  const{sec,bi,ph,e}=beatInfo(t),A=hexToRgb(s.a),B=hexToRgb(s.b),hit=Math.exp(-ph*3.2);
+  const K=[0,0,0],G=songOf(s);if(t<0||t>=G.DUR)return K;
+  const{sec,bi,ph,e}=beatInfo(G,t),A=hexToRgb(s.a),B=hexToRgb(s.b),hit=Math.exp(-ph*3.2);
   const lit=(col,k)=>mix(K,col,Math.max(0,Math.min(1,k)));
   if(s.m==="flash"){const on=e<.15?bi%2===0:true;return on?lit([255,255,255],Math.exp(-ph*4)*(.75+.25*e)):K}
-  switch(lookAt(sec)){
+  switch(lookAt(G,sec)){
     case"glow":return lit(A,.15+.5*e+.35*hit*(bi%4===0));
     case"wave":{const p=((bi%4)+ph)/4*(C+6)-3,d=Math.abs(c-p);return lit(bi%8<4?A:B,d<2?1:d<4?(4-d)/2:.06)}
     case"chase":{const p=((bi%2)+ph)/2*(R+3)-1.5,d=Math.abs(r-p);return lit(A,d<1.2?1:.1+.2*hit)}
@@ -135,7 +146,7 @@ function colorAt(s,r,c,t){
   }return K;
 }
 // flashlight: on for the first part of a beat, depending on how loud the song is there
-function torchAt(s,t){if(t<0||t>=DUR)return false;const{bi,ph,e}=beatInfo(t);if(ph>.35)return false;
+function torchAt(s,t){const G=songOf(s);if(t<0||t>=G.DUR)return false;const{bi,ph,e}=beatInfo(G,t);if(ph>.35)return false;
   if(s.m==="flash")return e<.15?bi%2===0:true;
   return e<.15?false:e<.35?bi%4===0:true}
 
@@ -174,7 +185,13 @@ if(sid){showId=sid;student()}else organizer();
 function organizer(){
   $("org").hidden=false;
   showId=store.get("show","")||Math.random().toString(36).slice(2,12);store.set("show",showId);
-  const draft={m:"song",a:"#ffc72c",b:"#7a0019",...store.get("look",{})};
+  const draft={m:"song",a:"#ffc72c",b:"#7a0019",song:"myproject",...store.get("look",{})};
+  if(!SONGS[draft.song])draft.song="myproject";
+  const mmss=ms=>`${Math.floor(ms/60000)}:${String(Math.floor(ms/1000)%60).padStart(2,"0")}`;
+  $("songs").innerHTML=Object.entries(SONGS).map(([k,g])=>`<button role="tab" data-song="${k}">${g.name}</button>`).join("");
+  $("songs").onclick=e=>{const b=e.target.closest("button");if(!b)return;
+    if(live&&!live.stop&&!live.until&&Date.now()-live.t0<songOf(live).DUR){$("orgStatus").textContent="Stop the show before switching songs.";return}
+    draft.song=b.dataset.song;renderLook()};
   let live=null,seq=0;const seen=new Map();
   const url=`${location.origin}${location.pathname}?show=${showId}`;
   function renderQR(){$("link").textContent=url;
@@ -182,7 +199,10 @@ function organizer(){
       for(let r=0;r<n;r++)for(let c=0;c<n;c++)if(q.isDark(r,c))d+=`M${c} ${r}h1v1h-1z`;
       $("qr").innerHTML=`<svg viewBox="0 0 ${n} ${n}" shape-rendering="crispEdges"><path d="${d}"/></svg>`}
     else $("qr").textContent="QR code didn't load. Share the link instead."}
-  function renderLook(){for(const b of $("looks").children)b.classList.toggle("on",b.dataset.m===draft.m);$("ca").value=draft.a;$("cb").value=draft.b;store.set("look",draft)}
+  function renderLook(){for(const b of $("looks").children)b.classList.toggle("on",b.dataset.m===draft.m);
+    for(const b of $("songs").children){const on=b.dataset.song===draft.song;b.classList.toggle("on",on);b.setAttribute("aria-selected",on)}
+    {const G=songOf(draft),drops=G.SEG.filter((x,i)=>i&&x[1]>=.6&&G.SEG[i-1][1]<.6).map(x=>mmss(x[0]*1000));
+     $("songInfo").textContent=`${mmss(G.DUR)} · ${Math.round(G.bpm)} beats per minute${drops.length?` · hits at ${drops.join(" and ")}`:""}. Tap START on the very first sound you hear.`}$("ca").value=draft.a;$("cb").value=draft.b;store.set("look",draft)}
   renderQR();renderLook();
   $("looks").onclick=e=>{const b=e.target.closest("button");if(b){draft.m=b.dataset.m;renderLook()}};
   $("ca").oninput=()=>{draft.a=$("ca").value;renderLook()};$("cb").oninput=()=>{draft.b=$("cb").value;renderLook()};
@@ -191,8 +211,9 @@ function organizer(){
   async function go(msg,label){seq=Date.now();live={...msg,seq};const n=await send(live);
     $("orgStatus").textContent=n?`${label} (sent on ${n} network${n>1?"s":""})`:"Not connected to any network. Check your internet.";
     $("go").classList.toggle("live",!live.stop&&!live.until)}
-  $("go").onclick=()=>go({t0:Date.now()-250,m:draft.m,a:draft.a,b:draft.b},"Live! Phones are following the song.");
-  $("test").onclick=()=>{const t0=Date.now()-46000;go({t0,until:t0+50000,m:draft.m,a:draft.a,b:draft.b},"Test flash sent: phones flash for 4 seconds.")};
+  // first sound of the song is lead ms into the track; 250 ms more for reaction time
+  $("go").onclick=()=>{const G=songOf(draft);go({t0:Date.now()-250-G.lead,song:draft.song,m:draft.m,a:draft.a,b:draft.b},`Live! Phones are following ${G.name}.`)};
+  $("test").onclick=()=>{const G=songOf(draft),t0=Date.now()-G.test;go({t0,until:t0+G.test+4000,song:draft.song,m:draft.m,a:draft.a,b:draft.b},"Test flash sent: phones flash for 4 seconds.")};
   $("stop").onclick=()=>go({stop:true},"Stopped. Phones went dark.");
   const nudge=ms=>()=>{if(!live||live.stop){$("orgStatus").textContent="Start the show first.";return}go({...live,t0:live.t0+ms},`Moved the lights ${Math.abs(ms)/1000} s ${ms<0?"ahead":"back"}.`)};
   $("behind").onclick=nudge(-100);$("ahead").onclick=nudge(100);
@@ -201,15 +222,15 @@ function organizer(){
   connect();
   const prev=$("prev");
   (function frame(){
-    const now=Date.now();let t=performance.now()%DUR;const s=live&&!live.stop?live:draft;
+    const s=live&&!live.stop?live:draft,DUR=songOf(s).DUR;const now=Date.now();let t=performance.now()%DUR;
     if(live&&!live.stop){t=now-live.t0;if(live.until&&now>live.until)t=-1}
     const W=prev.clientWidth||400,cell=Math.max(4,Math.floor(W/C)),dpr=Math.min(2,devicePixelRatio||1);
     if(prev.width!==Math.round(cell*C*dpr)){prev.width=Math.round(cell*C*dpr);prev.height=Math.round(cell*R*dpr)}
     const x=prev.getContext("2d");x.setTransform(dpr,0,0,dpr,0,0);x.fillStyle="#05070b";x.fillRect(0,0,cell*C,cell*R);
     for(let r=0;r<R;r++)for(let c=0;c<C;c++){x.fillStyle=rgb(t<0?[18,22,30]:colorAt(s,r,c,t));x.fillRect(c*cell+1,(R-1-r)*cell+1,cell-2,cell-2)}
-    const lt=live&&!live.stop&&!live.until?now-live.t0:-1;
-    $("clock").textContent=lt>=0&&lt<DUR?`${Math.floor(lt/60000)}:${String(Math.floor(lt/1000)%60).padStart(2,"0")}`:lt>=DUR?"Done":"--:--";
-    if(lt>=DUR)$("go").classList.remove("live");
+    const lt=live&&!live.stop&&!live.until?now-live.t0-songOf(live).lead:-1;
+    $("clock").textContent=lt>=0&&lt<DUR-songOf(live).lead?`${Math.floor(lt/60000)}:${String(Math.floor(lt/1000)%60).padStart(2,"0")}`:lt>=DUR-songOf(live||draft).lead?"Done":"--:--";
+    if(live&&lt>=DUR-songOf(live).lead)$("go").classList.remove("live");
     requestAnimationFrame(frame)})();
   setInterval(()=>{const cut=Date.now()-25000;let n=0;for(const[k,v]of seen){if(v<cut)seen.delete(k);else n++}$("phones").textContent=n;renderNets($("netsOrg"))},1000);
 }
@@ -258,7 +279,7 @@ function student(){
     const now=Date.now();let big="",msg="",foot="",bg="#000",torch=false;
     if(!joined){big="Light show";foot="Allow the camera when asked: it's only used to blink your flashlight. Nothing is recorded."}
     else{
-      const conn=anyNet();
+      const conn=anyNet(),DUR=songOf(show).DUR;
       const running=show&&!show.stop&&now>=show.t0&&now-show.t0<DUR&&!(show.until&&now>show.until);
       if(running){const t=now-show.t0;bg=rgb(colorAt(show,seat[0],seat[1],t));torch=torchAt(show,t);
         foot=t<4000&&!show.until?"Hold your phone up!":""}
