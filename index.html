@@ -85,9 +85,9 @@ video{position:fixed;width:1px;height:1px;opacity:0;pointer-events:none}
       </div>
       <div class="card">
         <h2>Look</h2>
-        <div class="row" id="looks"><button data-m="song">Song show: colours, waves, flashes</button><button data-m="flash">White flash on every beat</button></div>
+        <div class="row" id="looks"><button data-m="song">Song show: school colours + white</button><button data-m="flash">White flash on every beat</button></div>
         <div class="row"><div><label for="ca">School colour 1</label><input id="ca" type="color" value="#ffc72c"></div><div><label for="cb">School colour 2</label><input id="cb" type="color" value="#7a0019"></div></div>
-        <p class="note">Flashlights blink on the beat in both looks: off in the quiet intro, every 4th beat as it builds, every beat once the song hits.</p>
+        <p class="note">Every phone flashes its flashlight and screen on every beat. In Song show the colours change as the song builds and hits; every phone shows the same colour at the same time.</p>
       </div>
     </div>
   </div>
@@ -129,26 +129,22 @@ const mix=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t);
 function hsl(h,s,l){s/=100;l/=100;const k=n=>(n+h/30)%12,a=s*Math.min(l,1-l),f=n=>l-a*Math.max(-1,Math.min(k(n)-3,Math.min(9-k(n),1)));return[f(0)*255,f(8)*255,f(4)*255]}
 function beatInfo(G,t){const sec=t/1000,bi=beatAt(G,sec),bt=G.BEATS[bi],nb=G.BEATS[bi+1]||bt+60/G.bpm;
   return{sec,bi,ph:Math.min(1,Math.max(0,(sec-bt)/(nb-bt))),e:G.ENV[Math.min(G.ENV.length-1,Math.floor(sec*10))]||0}}
+// Every phone does the same thing at the same moment: one flash per beat.
+// The colour changes with the song's sections (quiet, build, loud, the hit).
 function colorAt(s,r,c,t){
-  const K=[0,0,0],G=songOf(s);if(t<0||t>=G.DUR)return K;
-  const{sec,bi,ph,e}=beatInfo(G,t),A=hexToRgb(s.a),B=hexToRgb(s.b),hit=Math.exp(-ph*3.2);
+  const K=[0,0,0],W=[255,255,255],G=songOf(s);if(t<0||t>=G.DUR)return K;
+  const{sec,bi,ph,e}=beatInfo(G,t),A=hexToRgb(s.a),B=hexToRgb(s.b);
+  const hit=ph<.45?1-ph/.45*.15:Math.max(0,.85-(ph-.45)/.55*.85);// bright for the first half of the beat, then fades out
   const lit=(col,k)=>mix(K,col,Math.max(0,Math.min(1,k)));
-  if(s.m==="flash"){const on=e<.15?bi%2===0:true;return on?lit([255,255,255],Math.exp(-ph*4)*(.75+.25*e)):K}
-  switch(lookAt(G,sec)){
-    case"glow":return lit(A,.15+.5*e+.35*hit*(bi%4===0));
-    case"wave":{const p=((bi%4)+ph)/4*(C+6)-3,d=Math.abs(c-p);return lit(bi%8<4?A:B,d<2?1:d<4?(4-d)/2:.06)}
-    case"chase":{const p=((bi%2)+ph)/2*(R+3)-1.5,d=Math.abs(r-p);return lit(A,d<1.2?1:.1+.2*hit)}
-    case"checker":return lit((r+c+bi)%2?B:A,.35+.65*hit);
-    case"flash":return lit(bi%2?B:A,.25+.75*hit);
-    case"rainbow":return lit(hsl((bi*23+c*360/C+r*6)%360,95,55),.45+.55*hit);
-    case"sparkle":{const h=(Math.imul(r+1,73856093)^Math.imul(c+1,19349663)^Math.imul(bi+1,83492791))>>>0;return h%100<28?lit([255,255,255],hit*1.1):lit(B,.2)}
-    case"drop":return lit(bi%2?A:[255,255,255],.3+.7*hit);
-  }return K;
+  if(s.m==="flash")return lit(W,hit);
+  const look=lookAt(G,sec);
+  if(e<.15)return lit(A,.25+.6*hit);                         // quiet: colour 1, softer
+  if(e<.55)return lit(bi%2?B:A,hit);                          // build: colour 1 / colour 2
+  if(look==="drop")return lit(bi%2?A:W,hit);                  // the hit: white / colour 1
+  return lit([A,W,B,W][bi%4],hit);                            // loud: colour 1, white, colour 2, white
 }
-// flashlight: on for the first part of a beat, depending on how loud the song is there
-function torchAt(s,t){const G=songOf(s);if(t<0||t>=G.DUR)return false;const{bi,ph,e}=beatInfo(G,t);if(ph>.35)return false;
-  if(s.m==="flash")return e<.15?bi%2===0:true;
-  return e<.15?false:e<.35?bi%4===0:true}
+// flashlight: on for the first 45% of every beat, the whole song
+function torchAt(s,t){const G=songOf(s);if(t<0||t>=G.DUR)return false;return beatInfo(G,t).ph<.45}
 
 // ---- messaging: three free public services; phones act on whichever message arrives first ----
 const MQTT_URLS=["wss://broker.hivemq.com:8884/mqtt","wss://broker.emqx.io:8084/mqtt"];
@@ -242,10 +238,13 @@ function student(){
   $("sFoot").textContent="Allow the camera when asked: it's only used to blink your flashlight. Nothing is recorded.";
   const seat=store.get("seat",null)||[Math.floor(Math.random()*R),Math.floor(Math.random()*C)];store.set("seat",seat);
   const me=Math.random().toString(36).slice(2,10);
-  let show=null,joined=false,track=null,torchOn=false,torchBusy=false,wake=null;
+  let show=null,joined=false,track=null,torchOn=false,torchBusy=false,torchWant=false,lag=60,wake=null;
 
-  async function setTorch(on){if(!track||track.readyState!=="live"||torchBusy)return;torchBusy=true;
-    try{await track.applyConstraints({advanced:[{torch:on}]});torchOn=on}catch(e){}torchBusy=false}
+  async function setTorch(on){torchWant=on;if(!track||track.readyState!=="live"||torchBusy)return;torchBusy=true;
+    while(torchOn!==torchWant&&track&&track.readyState==="live"){const want=torchWant,a=performance.now();
+      try{await track.applyConstraints({advanced:[{torch:want}]});torchOn=want}catch(e){break}
+      lag=Math.max(20,Math.min(200,lag*.8+(performance.now()-a)*.2))}// how long this phone's light takes to answer
+    torchBusy=false}
   async function getTorch(){
     try{if(!navigator.mediaDevices?.getUserMedia)return;
       let s=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"}},audio:false});
@@ -281,7 +280,7 @@ function student(){
     else{
       const conn=anyNet(),DUR=songOf(show).DUR;
       const running=show&&!show.stop&&now>=show.t0&&now-show.t0<DUR&&!(show.until&&now>show.until);
-      if(running){const t=now-show.t0;bg=rgb(colorAt(show,seat[0],seat[1],t));torch=torchAt(show,t);
+      if(running){const t=now-show.t0;bg=rgb(colorAt(show,seat[0],seat[1],t));torch=torchAt(show,t+lag);
         foot=t<4000&&!show.until?"Hold your phone up!":""}
       else if(show&&!show.stop&&!show.until&&now-show.t0>=DUR&&now-show.t0<DUR+120000){big="";msg="Show over. Thanks!"}
       else{big="Ready";msg="Waiting for the song. Turn brightness all the way up and keep this page open.";
@@ -289,7 +288,7 @@ function student(){
     }
     $("stage").style.background=bg;
     lastBig=put("sBig",big,lastBig);lastMsg=put("sMsg",msg,lastMsg);lastFoot=put("sFoot",foot,lastFoot);
-    if(track&&torch!==torchOn)setTorch(torch);
+    if(track&&torch!==torchWant)setTorch(torch);
     requestAnimationFrame(frame)})();
 }
 }
